@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Renewable Energy Model Project Presentation</title>
+  <meta name="theme-color" content="#1d4ed8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { --ring: 2px solid #1d4ed8; }
+    body { font-family: 'Lora', serif; background-color: #f0f4f8; }
+    .slide { display: none; min-height: 70vh; perspective: 1000px; }
+    .slide.active { display: flex; }
+    .slide-content { transform-style: preserve-3d; animation: flipIn .6s ease; }
+    @keyframes flipIn { from { transform: rotateX(-60deg); opacity: 0; } to { transform: rotateX(0); opacity: 1; } }
+    .top-nav-btn { padding: 8px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: transform .2s ease, box-shadow .2s ease; }
+    .top-nav-btn:focus-visible { outline: var(--ring); outline-offset: 2px; }
+    .top-nav-btn.active { background:#1d4ed8; color:#fff; transform: scale(1.04); box-shadow: 0 8px 20px rgba(29,78,216,.25); }
+    .slide-title { border-bottom: 4px solid; padding-bottom: .75rem; }
+    .slide-list li { margin-bottom: 1rem; padding-left: 2rem; position: relative; font-size: 1.1rem; }
+    .slide-list li::before { content: '🔹'; position: absolute; left: 0; top: 4px; font-size: 1.2rem; }
+    .nav-btn:focus-visible { outline: var(--ring); outline-offset: 2px; }
+    .nav-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* TOC overlay */
+    .overlay-hidden { display: none; }
+    .overlay-visible { display: flex; }
+
+    /* Respect reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      .slide-content { animation: none !important; }
+      .top-nav-btn { transition: none !important; }
+    }
+
+    /* Print-friendly handout */
+    @media print {
+      body { background: #fff; }
+      header, footer, #toc-overlay { display: none !important; }
+      .slide { display: block !important; break-inside: avoid; }
+      .slide-content { box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4">
+
+  <div class="w-full max-w-5xl bg-white rounded-2xl shadow-2xl overflow-hidden">
+    <!-- Sticky Header with Tabs, Print, and TOC buttons -->
+    <header class="sticky top-0 z-10 bg-white/80 backdrop-blur border-b border-gray-200">
+      <div class="max-w-5xl mx-auto px-3 py-2 flex items-center gap-2">
+        <nav id="top-nav" class="flex flex-wrap items-center gap-1 text-sm md:text-base" aria-label="Sections"></nav>
+        <div class="ml-auto flex items-center gap-2">
+          <button id="toc-btn" class="top-nav-btn" type="button" title="Open table of contents (T)">📑 TOC</button>
+          <button id="print-btn" class="top-nav-btn" type="button" title="Print handout (Ctrl/Cmd+P)">🖨️ Print</button>
+        </div>
+      </div>
+      <div class="h-1.5 bg-gray-100">
+        <div id="progress-bar" class="h-1.5 bg-blue-600 w-0 transition-[width]"></div>
+      </div>
+    </header>
+
+    <!-- Main presentation container -->
+    <div id="presentation-container" class="p-8 md:p-12" role="main" aria-live="polite"></div>
+
+    <!-- Footer navigation -->
+    <footer class="bg-gray-200 p-4 flex items-center justify-between">
+      <button id="prev-btn" class="nav-btn bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition-transform transform hover:scale-105 disabled:bg-gray-400" type="button">⬅️ Prev</button>
+      <div id="slide-counter" class="text-gray-700 font-semibold" aria-live="polite">Slide 1 / 30</div>
+      <button id="next-btn" class="nav-btn bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition-transform transform hover:scale-105 disabled:bg-gray-400" type="button">Next ➡️</button>
+    </footer>
+  </div>
+
+  <!-- Table of Contents Overlay -->
+  <div id="toc-overlay" class="fixed inset-0 overlay-hidden items-start justify-center bg-black/60 p-4 md:p-8">
+    <div class="relative w-full max-w-4xl bg-white rounded-2xl shadow-2xl ring-1 ring-gray-200">
+      <div class="flex items-center justify-between px-5 py-4 border-b">
+        <h3 class="text-xl font-bold">Table of Contents</h3>
+        <button id="toc-close" class="top-nav-btn" type="button" title="Close (Esc)">✕</button>
+      </div>
+      <div class="p-4 md:p-6 grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[70vh] overflow-auto" id="toc-grid" role="list"></div>
+      <div class="px-5 py-4 border-t text-sm text-gray-600 flex items-center justify-between">
+        <div>Tip: Type <kbd class="px-1 py-0.5 border rounded">T</kbd> to toggle TOC. Use arrow keys to navigate.</div>
+        <button id="toc-top" class="top-nav-btn" type="button">Back to Start</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ---------------- Slides Content (unchanged, with tiny fixes) ---------------- */
+    const slides = [
+      // --- General Intro (5 slides) ---
+      {
+        title: "Welcome, Future Engineers! 🚀",
+        content: `<p class="text-2xl text-center">Your Mission: To Build a Renewable Energy Model!</p>
+                  <p class="mt-6 text-lg text-center">Over the next five weeks, you will work in teams to design, build, and test a model of a key renewable energy source using recycled materials. Let's get creative and learn by doing! 🛠️🌍</p>`,
+        section: "Intro"
+      },
+      {
+        title: "The 5 Energy Teams 🖐️",
+        content: `<ul class="slide-list text-2xl space-y-4">
+                    <li>☀️ Group 1: Solar Power</li>
+                    <li>💨 Group 2: Wind Power</li>
+                    <li>💧 Group 3: Hydroelectric Power</li>
+                    <li>🌊 Group 4: Tidal Power</li>
+                    <li>🌱 Group 5: Biomass Energy</li>
+                  </ul>
+                  <p class="mt-6 text-lg text-center">Each team has a unique challenge. Pay close attention to the slides for your group!</p>`,
+        section: "Intro"
+      },
+      {
+        title: "Project Timeline 🗓️",
+        content: `<ul class="slide-list text-lg">
+                    <li><b>Week 1: Research & Concept.</b> 🧠 Become an expert on your energy source.</li>
+                    <li><b>Week 2: Design & Materials.</b> 📝 Draw your blueprint and gather your supplies.</li>
+                    <li><b>Weeks 3-4: Build & Troubleshoot!</b> 🔨 This is where the magic happens. Test, fail, and improve!</li>
+                    <li><b>Week 5: Present Your Masterpiece!</b> 🎤 Show the class what you've built and what you've learned.</li>
+                  </ul>`,
+        section: "Intro"
+      },
+      {
+        title: "Your Goal: Show the Principle! ✨",
+        content: `<p class="text-xl">This project is all about demonstrating the <b>core idea</b> behind your energy source. You are <b>NOT</b> using any electrical parts!</p>
+                  <ul class="slide-list mt-4 text-lg">
+                    <li>How does it capture energy from nature?</li>
+                    <li>What parts move?</li>
+                    <li>How can you measure its effect? (e.g., how fast it spins, how much it moves something)</li>
+                  </ul>
+                  <p class="mt-4 text-center text-2xl">Think like a scientist! 🤔</p>`,
+        section: "Intro"
+      },
+      {
+        title: "Let's Begin! 🌟",
+        content: `<p class="text-2xl text-center">Now, we'll dive into the specifics for each group.</p>
+                  <p class="mt-6 text-lg text-center">Find your group number and get ready to take notes. Your adventure in renewable energy starts now! Let's go! 💨</p>`,
+        section: "Intro"
+      },
+
+      // --- Group 1: Solar Power (5 slides) ---
+      {
+        title: "☀️ Group 1: Solar Power",
+        content: `<p class="text-2xl text-center">Your mission is to capture the sun's energy as <b>HEAT</b>.</p>
+                  <p class="mt-6 text-lg text-center">You will build a simple <b>Solar Oven</b> to show how sunlight can be concentrated to do work, like melting a tiny piece of chocolate! 🍫</p>`,
+        section: "Solar"
+      },
+      {
+        title: "☀️ Solar: Core Concept",
+        content: `<p class="text-xl">How does it work? It's all about trapping heat!</p>
+                  <ul class="slide-list mt-4 text-lg">
+                    <li><b>Absorption:</b> Dark colors (like black paper) absorb more sunlight and get hotter.</li>
+                    <li><b>Reflection:</b> Shiny surfaces (like aluminum foil) can reflect and concentrate sunlight onto one spot.</li>
+                    <li><b>Insulation:</b> A clear cover (like plastic wrap) lets sunlight in but keeps the hot air from escaping. This is the greenhouse effect!</li>
+                  </ul>`,
+        section: "Solar"
+      },
+      {
+        title: "☀️ Solar: Materials & Build",
+        content: `<p class="text-xl">Gather these simple items:</p>
+                  <ul class="slide-list mt-4 text-lg">
+                    <li>A pizza box or shoebox 📦</li>
+                    <li>Black paper & Aluminum foil ✨</li>
+                    <li>Plastic wrap & a stick 🥢</li>
+                  </ul>
+                  <p class="mt-4 text-lg"><b>Your Task:</b> Follow the guide to build a box that can focus sunlight and trap heat effectively.</p>`,
+        section: "Solar"
+      },
+      {
+        title: "☀️ Solar: Measurement",
+        content: `<p class="text-xl">How do you know it's working? Measure the effect!</p>
+                  <ul class="slide-list mt-4 text-lg">
+                    <li>Place a tiny piece of chocolate or a marshmallow inside.</li>
+                    <li><b>Your measurement is TIME.</b> ⏰ How many minutes does it take for the chocolate to get soft or start melting?</li>
+                    <li><b>Experiment!</b> Does changing the angle of the reflector speed it up?</li>
+                  </ul>`,
+        section: "Solar"
+      },
+      {
+        title: "☀️ Solar: Final Goal",
+        content: `<p class="text-2xl text-center">Your final model should be a functional solar oven that can successfully melt a small item using only the power of the sun (or a bright lamp)!</p>
+                  <p class="mt-6 text-lg text-center">Good luck, Solar Team! 🌞</p>`,
+        section: "Solar"
+      },
+
+      // --- Group 2: Wind Power (5 slides) ---
+      {
+        title: "💨 Group 2: Wind Power",
+        content: `<p class="text-2xl text-center">Your mission is to capture the wind's energy as <b>MOTION</b>.</p>
+                  <p class="mt-6 text-lg text-center">You will build a <b>Wind Turbine</b> that spins freely and efficiently when you blow on it or use a fan. 🌬️</p>`,
+        section: "Wind"
+      },
+      {
+        title: "💨 Wind: Core Concept",
+        content: `<p class="text-xl">How does it work? It's all about catching the air!</p>
+                  <ul class="slide-list mt-4 text-lg">
+                    <li><b>Kinetic Energy:</b> Moving air (wind) has energy.</li>
+                    <li><b>Blade Design:</b> The shape, angle, and number of your blades will determine how well they catch the wind. Curved blades work best!</li>
+                    <li><b>Free Rotation:</b> The central hub must be able to spin with very little friction. A simple pin is perfect for this.</li>
+                  </ul>`,
+        section: "Wind"
+      },
+      {
+        title: "💨 Wind: Materials & Build",
+        content: `<p class="text-xl">Gather these simple items:</p>
+                  <ul class="slide-list mt-4 text-lg">
+                    <li>A plastic bottle or cork sheet 🍾</li>
+                    <li>A pin and a pencil with an eraser ✏️</li>
+                    <li>Scissors ✂️</li>
+                  </ul>
+                  <p class="mt-4 text-lg"><b>Your Task:</b> Design and cut out blades, attach them to a hub, and mount it on the pencil so it spins super easily!</p>`,
+        section: "Wind"
+      },
+      {
+        title: "💨 Wind: Measurement",
+        content: `<p class="text-xl">How do you know it's working? Measure the speed!</p>
+                  <ul class="slide-list mt-4 text-lg">
+                    <li>Mark one of your blades so you can count its turns.</li>
+                    <li>Use a fan for consistent wind.</li>
+                    <li><b>Your measurement is RPM (Revolutions Per Minute).</b> 🔄 Count how many times it spins in 10 seconds, then multiply by 6.</li>
+                    <li><b>Experiment!</b> Does adding more blades make it faster or slower? What about changing their angle?</li>
+                  </ul>`,
+        section: "Wind"
+      },
+      {
+        title: "💨 Wind: Final Goal",
+        content: `<p class="text-2xl text-center">Your final model should be a wind turbine that spins quickly and smoothly, with a design you can explain and data to prove it works!</p>
+                  <p class="mt-6 text-lg text-center">Good luck, Wind Team! 🍃</p>`,
+        section: "Wind"
+      },
+
+      // --- Group 3: Hydroelectric Power (5 slides) ---
+      {
+        title: "💧 Group 3: Hydroelectric Power",
+        content: `<p class="text-2xl text-center">Your mission is to capture water's energy as <b>MOTION</b>.</p>
+                  <p class="mt-6 text-lg text-center">You will build a <b>Water Wheel</b> that is turned by the force of falling water. 🌊🎡</p>`,
+        section: "Hydro"
+      },
+      {
+        title: "💧 Hydro: Core Concept",
+        content: `<p class="text-xl">How does it work? It's all about gravity and water flow!</p>
+                  <ul class="slide-list mt-4 text-lg">
+                    <li><b>Potential Energy:</b> Water held up high has stored energy.</li>
+                    <li><b>Kinetic Energy:</b> As water falls, that stored energy becomes energy of motion.</li>
+                    <li><b>Paddles/Buckets:</b> Your wheel needs paddles (like spoons) to catch the falling water and transfer its energy to the wheel, making it spin.</li>
+                  </ul>`,
+        section: "Hydro"
+      },
+      {
+        title: "💧 Hydro: Materials & Build",
+        content: `<p class="text-xl">Gather these simple items:</p>
+                  <ul class="slide-list mt-4 text-lg">
+                    <li>Plastic spoons 🥄</li>
+                    <li>An old CD, plastic lid, or cork circle 💿</li>
+                    <li>A skewer or pencil for the axle 🍢</li>
+                  </ul>
+                  <p class="mt-4 text-lg"><b>Your Task:</b> Attach the spoons around the edge of your circle to create paddles, then mount it on an axle so it can spin.</p>`,
+        section: "Hydro"
+      },
+      {
+        title: "💧 Hydro: Measurement",
+        content: `<p class="text-xl">How do you know it's working? Measure its power!</p>
+                  <ul class="slide-list mt-4 text-lg">
+                    <li>Create a consistent water flow using a bottle with a hole or a watering can.</li>
+                    <li><b>Measurement 1: Speed.</b> Count the RPM just like the wind team.</li>
+                    <li><b>Measurement 2: Strength.</b> Can your spinning axle wind up a piece of thread with a small paperclip on the end? How fast?</li>
+                    <li><b>Experiment!</b> Does pouring the water faster make a big difference?</li>
+                  </ul>`,
+        section: "Hydro"
+      },
+      {
+        title: "💧 Hydro: Final Goal",
+        content: `<p class="text-2xl text-center">Your final model should be a sturdy water wheel that spins consistently under the flow of water, demonstrating the power of hydro energy!</p>
+                  <p class="mt-6 text-lg text-center">Good luck, Hydro Team! 🏞️</p>`,
+        section: "Hydro"
+      },
+
+      // --- Group 4: Tidal Power (5 slides) ---
+      {
+        title: "🌊 Group 4: Tidal Power",
+        content: `<p class="text-2xl text-center">Your mission is to capture the ocean's energy as <b>MOTION</b>.</p>
+                  <p class="mt-6 text-lg text-center">You will build a model that shows how the up-and-down movement of waves can be used to move a <b>Lever</b>. ↕️</p>`,
+        section: "Tidal"
+      },
+      {
+        title: "🌊 Tidal: Core Concept",
+        content: `<p class="text-xl">How does it work? It's all about transferring motion!</p>
+                  <ul class="slide-list mt-4 text-lg">
+                    <li><b>Wave Energy:</b> Waves carry a huge amount of kinetic energy.</li>
+                    <li><b>Buoyancy:</b> An object that floats (a buoy) will move up and down with the waves.</li>
+                    <li><b>Levers:</b> A lever can change the direction of motion. In your model, the up-and-down motion of the buoy will be converted into a see-saw motion by the lever.</li>
+                  </ul>`,
+        section: "Tidal"
+      },
+      {
+        title: "🌊 Tidal: Materials & Build",
+        content: `<p class="text-xl">Gather these simple items:</p>
+                  <ul class="slide-list mt-4 text-lg">
+                    <li>A clear plastic bin (your 'ocean') 📦</li>
+                    <li>A sealed bottle or cork (your 'float')</li>
+                    <li>Popsicle sticks and a pin (your 'lever')</li>
+                  </ul>
+                  <p class="mt-4 text-lg"><b>Your Task:</b> Build a simple lever system where the float is on one end and the other end is free to move up and down.</p>`,
+        section: "Tidal"
+      },
+      {
+        title: "🌊 Tidal: Measurement",
+        content: `<p class="text-xl">How do you know it's working? Measure the movement!</p>
+                  <ul class="slide-list mt-4 text-lg">
+                    <li>Make gentle, consistent waves with your hand.</li>
+                    <li><b>Your measurement is AMPLITUDE.</b> 📏 How high does the other end of the lever move? Use a ruler to measure it.</li>
+                    <li><b>Experiment!</b> If you make bigger waves, does the lever move higher? What if you change the pivot point (fulcrum) of the lever?</li>
+                  </ul>`,
+        section: "Tidal"
+      },
+      {
+        title: "🌊 Tidal: Final Goal",
+        content: `<p class="text-2xl text-center">Your final model should clearly show how the vertical motion of a wave can be converted into useful mechanical motion by a lever.</p>
+                  <p class="mt-6 text-lg text-center">Good luck, Tidal Team! 🏝️</p>`,
+        section: "Tidal"
+      },
+
+      // --- Group 5: Biomass Energy (5 slides) ---
+      {
+        title: "🌱 Group 5: Biomass Energy",
+        content: `<p class="text-2xl text-center">Your mission is to explain the process of creating energy from organic matter through a <b>DIORAMA</b>.</p>
+                  <p class="mt-6 text-lg text-center">Your model will not be functional, but a <b>visual story</b> that shows how biomass is converted to energy. ♻️</p>`,
+        section: "Biomass"
+      },
+      {
+        title: "🌱 Biomass: Core Concept",
+        content: `<p class="text-xl">How does it work? It's all about decomposition and combustion!</p>
+                  <ul class="slide-list mt-4 text-lg">
+                    <li><b>Biomass:</b> This is any organic material—plants, wood, leaves, food scraps.</li>
+                    <li><b>Process 1: Burning.</b> The simplest way is to burn biomass to heat water, create steam, and turn a turbine.</li>
+                    <li><b>Process 2: Decomposition.</b> Bacteria can break down biomass in a sealed container (a digester) to produce methane gas, which can then be burned for energy.</li>
+                  </ul>`,
+        section: "Biomass"
+      },
+      {
+        title: "🌱 Biomass: Materials & Build",
+        content: `<p class="text-xl">Gather these simple items:</p>
+                  <ul class="slide-list mt-4 text-lg">
+                    <li>A shoebox (your stage) 🏞️</li>
+                    <li>Small jars, twigs, leaves, grass 🌿</li>
+                    <li>Cotton balls and a paper pinwheel ☁️</li>
+                    <li>Labels! 🏷️</li>
+                  </ul>
+                  <p class="mt-4 text-lg"><b>Your Task:</b> Create a scene in your shoebox that shows the different stages: collection, the digester/burner, and the turbine.</p>`,
+        section: "Biomass"
+      },
+      {
+        title: "🌱 Biomass: Measurement",
+        content: `<p class="text-xl">How do you show it's working? Through clear explanation!</p>
+                  <ul class="slide-list mt-4 text-lg">
+                    <li>Your 'measurement' is the clarity of your story. Can someone look at your diorama and understand the process?</li>
+                    <li><b>Use Labels:</b> Clearly label every part of your model.</li>
+                    <li><b>Use Arrows:</b> Draw arrows to show the flow of energy, from the plants to the steam turning the turbine.</li>
+                  </ul>`,
+        section: "Biomass"
+      },
+      {
+        title: "🌱 Biomass: Final Goal",
+        content: `<p class="text-2xl text-center">Your final model should be a clear, well-labeled diorama that tells the complete story of how biomass energy works, from start to finish.</p>
+                  <p class="mt-6 text-lg text-center">Good luck, Biomass Team! 🌳</p>`,
+        section: "Biomass"
+      }
+    ];
+
+    /* ---------------- Section Colors ---------------- */
+    const sectionColors = {
+      "Intro":   { bg: "bg-gray-100",  border: "border-gray-400" },
+      "Solar":   { bg: "bg-yellow-50", border: "border-yellow-400" },
+      "Wind":    { bg: "bg-blue-50",   border: "border-blue-400" },
+      "Hydro":   { bg: "bg-cyan-50",   border: "border-cyan-400" },
+      "Tidal":   { bg: "bg-indigo-50", border: "border-indigo-400" },
+      "Biomass": { bg: "bg-green-50",  border: "border-green-400" }
+    };
+
+    /* ---------------- App Logic ---------------- */
+    document.addEventListener('DOMContentLoaded', () => {
+      const presentationContainer = document.getElementById('presentation-container');
+      const topNav = document.getElementById('top-nav');
+      const prevBtn = document.getElementById('prev-btn');
+      const nextBtn = document.getElementById('next-btn');
+      const slideCounter = document.getElementById('slide-counter');
+      const progressBar = document.getElementById('progress-bar');
+      const printBtn = document.getElementById('print-btn');
+
+      const tocBtn = document.getElementById('toc-btn');
+      const tocOverlay = document.getElementById('toc-overlay');
+      const tocGrid = document.getElementById('toc-grid');
+      const tocClose = document.getElementById('toc-close');
+      const tocTop = document.getElementById('toc-top');
+
+      const sections = [
+        { name: "Intro",   icon: "🚀", start: 0 },
+        { name: "Solar",   icon: "☀️", start: 5 },
+        { name: "Wind",    icon: "💨", start: 10 },
+        { name: "Hydro",   icon: "💧", start: 15 },
+        { name: "Tidal",   icon: "🌊", start: 20 },
+        { name: "Biomass", icon: "🌱", start: 25 }
+      ];
+
+      let currentSlide = Math.min(
+        Math.max(parseInt(localStorage.getItem('re_last_slide') || '0', 10), 0),
+        slides.length - 1
+      );
+
+      function setupTopNav() {
+        sections.forEach(section => {
+          const btn = document.createElement('button');
+          btn.className = 'top-nav-btn';
+          btn.type = 'button';
+          btn.dataset.section = section.name;
+          btn.dataset.start = String(section.start);
+          btn.setAttribute('aria-label', `${section.name} section`);
+          btn.innerHTML = `<span class="hidden sm:inline">${section.icon} </span>${section.name}`;
+          btn.addEventListener('click', () => {
+            currentSlide = section.start;
+            showSlide(currentSlide);
+          });
+          topNav.appendChild(btn);
+        });
+      }
+
+      function renderSlides() {
+        presentationContainer.innerHTML = '';
+        slides.forEach((slide, index) => {
+          const colors = sectionColors[slide.section];
+          const slideEl = document.createElement('section');
+          slideEl.className = `slide flex-col items-center justify-center text-center p-6 rounded-xl ${colors.bg}`;
+          slideEl.setAttribute('role', 'region');
+          slideEl.setAttribute('aria-labelledby', `h-${index}`);
+
+          slideEl.innerHTML = `
+            <div class="slide-content w-full shadow-lg rounded-xl p-4 md:p-6 bg-white">
+              <h2 id="h-${index}" class="slide-title text-3xl md:text-4xl font-bold text-gray-800 ${colors.border}">${slide.title}</h2>
+              <div class="mt-6 md:mt-8 text-gray-700">${slide.content}</div>
+            </div>`;
+          presentationContainer.appendChild(slideEl);
+        });
+      }
+
+      function buildTOC() {
+        tocGrid.innerHTML = '';
+        slides.forEach((slide, i) => {
+          const col = sectionColors[slide.section];
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.role = 'listitem';
+          item.dataset.index = String(i);
+          item.className = `group text-left rounded-xl border border-gray-200 hover:border-blue-400 hover:shadow-md transition p-3 focus-visible:outline-none`;
+          item.innerHTML = `
+            <div class="flex items-start gap-3">
+              <div class="w-1.5 h-10 ${col?.border || 'border-gray-400'} bg-current opacity-60 mt-0.5"></div>
+              <div class="flex-1">
+                <div class="text-xs uppercase tracking-wide text-gray-500">${slide.section}</div>
+                <div class="font-semibold leading-snug line-clamp-2">${i + 1}. ${slide.title}</div>
+              </div>
+              <div class="text-gray-400 group-hover:text-blue-600">↗</div>
+            </div>
+          `;
+          item.addEventListener('click', () => {
+            currentSlide = i;
+            hideTOC();
+            showSlide(currentSlide);
+          });
+          tocGrid.appendChild(item);
+        });
+      }
+
+      function updateProgress(i) {
+        const pct = ((i + 1) / slides.length) * 100;
+        progressBar.style.width = `${pct}%`;
+        slideCounter.textContent = `Slide ${i + 1} / ${slides.length}`;
+      }
+
+      function highlightSection(sectionName) {
+        document.querySelectorAll('.top-nav-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.section === sectionName);
+        });
+      }
+
+      function focusHeading(i) {
+        const heading = document.getElementById(`h-${i}`);
+        if (heading && !heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+        if (heading) heading.focus({ preventScroll: true });
+      }
+
+      function showSlide(i) {
+        const items = document.querySelectorAll('.slide');
+        items.forEach((el, idx) => el.classList.toggle('active', idx === i));
+
+        const sectionName = slides[i].section;
+        highlightSection(sectionName);
+        updateProgress(i);
+
+        localStorage.setItem('re_last_slide', String(i));
+        focusHeading(i);
+
+        prevBtn.disabled = i === 0;
+        const isLast = i === slides.length - 1;
+        nextBtn.textContent = isLast ? 'Restart ↩︎' : 'Next ➡️';
+      }
+
+      function goNext() {
+        if (currentSlide < slides.length - 1) {
+          currentSlide++; showSlide(currentSlide);
+        } else {
+          currentSlide = 0; showSlide(currentSlide);
+        }
+      }
+      function goPrev() {
+        if (currentSlide > 0) { currentSlide--; showSlide(currentSlide); }
+      }
+
+      // Keyboard navigation + TOC toggle
+      document.addEventListener('keydown', (e) => {
+        if (e.target && ['INPUT','TEXTAREA','SELECT','BUTTON'].includes(e.target.tagName)) return;
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        if (['ArrowRight','PageDown',' '].includes(e.key)) { e.preventDefault(); goNext(); }
+        if (['ArrowLeft','PageUp'].includes(e.key)) { e.preventDefault(); goPrev(); }
+        if (e.key === 'Home') { e.preventDefault(); currentSlide = 0; showSlide(currentSlide); }
+        if (e.key === 'End') { e.preventDefault(); currentSlide = slides.length - 1; showSlide(currentSlide); }
+        if (e.key.toLowerCase() === 't') { e.preventDefault(); toggleTOC(); }
+        if (e.key === 'Escape' && isTOCOpen()) { e.preventDefault(); hideTOC(); }
+      });
+
+      // Touch/swipe navigation
+      let touchX = null, touchY = null;
+      document.addEventListener('touchstart', (e) => { const t=e.changedTouches[0]; touchX=t.clientX; touchY=t.clientY; }, {passive:true});
+      document.addEventListener('touchend', (e) => {
+        if (touchX===null) return;
+        const t=e.changedTouches[0]; const dx=t.clientX - touchX; const dy=t.clientY - touchY;
+        if (Math.abs(dx) > Math.max(60, Math.abs(dy)*1.2)) { dx < 0 ? goNext() : goPrev(); }
+        touchX = touchY = null;
+      });
+
+      // Buttons
+      prevBtn.addEventListener('click', goPrev);
+      nextBtn.addEventListener('click', goNext);
+      printBtn.addEventListener('click', () => window.print());
+
+      // TOC controls
+      function isTOCOpen(){ return tocOverlay.classList.contains('overlay-visible'); }
+      function showTOC(){
+        buildTOC();
+        tocOverlay.classList.remove('overlay-hidden'); tocOverlay.classList.add('overlay-visible');
+        tocClose.focus();
+      }
+      function hideTOC(){
+        tocOverlay.classList.remove('overlay-visible'); tocOverlay.classList.add('overlay-hidden');
+      }
+      function toggleTOC(){ isTOCOpen() ? hideTOC() : showTOC(); }
+
+      tocBtn.addEventListener('click', toggleTOC);
+      tocClose.addEventListener('click', hideTOC);
+      tocTop.addEventListener('click', () => { hideTOC(); currentSlide = 0; showSlide(currentSlide); });
+      tocOverlay.addEventListener('click', (e) => { if (e.target === tocOverlay) hideTOC(); });
+
+      // Init
+      setupTopNav();
+      renderSlides();
+      showSlide(currentSlide);
+    });
+  </script>
+</body>
+</html>
